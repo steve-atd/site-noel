@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1730">
-  <meta name="description" content="Un petit cadeau de Noël, rien que pour vous. Ouvrez votre message et partagez vos vœux.">
-  <title>Joyeux Noël !</title>
+  <meta name="theme-color" content="#08142b">
+  <meta name="description" content="La magie de Noël frappe à votre porte. Ouvrez votre cadeau et partagez vos vœux personnalisés.">
+  <title>La magie de Noël ✦</title>
 
   <meta property="og:type" content="website">
   <meta property="og:locale" content="fr_FR">
-  <meta property="og:site_name" content="Joyeux Noël">
+  <meta property="og:site_name" content="La magie de Noël">
   <meta property="og:title" content="Joyeux Noël — Un cadeau vous attend">
-  <meta property="og:description" content="Un message de Noël personnalisé, un sapin illuminé et une petite mélodie… rien que pour vous.">
+  <meta property="og:description" content="Un message de Noël personnalisé, un cadeau magique et une petite mélodie… rien que pour vous.">
   <meta property="og:url" content="https://site-noel-kohl.vercel.app/">
   <meta property="og:image" content="https://site-noel-kohl.vercel.app/og-image.png">
   <meta property="og:image:secure_url" content="https://site-noel-kohl.vercel.app/og-image.png">
@@ -21,19 +21,114 @@
   <meta property="og:image:alt" content="Carte de Noël étoilée avec un sapin illuminé et le titre Joyeux Noël">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Joyeux Noël — Un cadeau vous attend">
-  <meta name="twitter:description" content="Un message de Noël personnalisé, un sapin illuminé et une petite mélodie… rien que pour vous.">
+  <meta name="twitter:description" content="Un message de Noël personnalisé, un cadeau magique et une petite mélodie… rien que pour vous.">
   <meta name="twitter:image" content="https://site-noel-kohl.vercel.app/og-image.png">
 
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1730'/%3E%3Cpath d='M32 8l5.8 13.6 14.7 1.6-11 9.8 3.1 14.4L32 39.8 19.4 47.4l3.1-14.4-11-9.8 14.7-1.6z' fill='%23f6d98a'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2308142b'/%3E%3Cpath d='M32 8l5.8 13.6 14.7 1.6-11 9.8 3.1 14.4L32 39.8 19.4 47.4l3.1-14.4-11-9.8 14.7-1.6z' fill='%23f6d98a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Ciel : aurore, étoiles, traîneau, neige, magie, flash -->
+  <div class="aurore" aria-hidden="true">
+    <span class="aurore__bande aurore__bande--1"></span>
+    <span class="aurore__bande aurore__bande--2"></span>
+    <span class="aurore__bande aurore__bande--3"></span>
+  </div>
   <canvas id="etoiles" aria-hidden="true"></canvas>
+
+  <svg class="traineau" viewBox="0 0 230 86" aria-hidden="true">
+    <defs>
+      <linearGradient id="train-or" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#f8e3a6"/><stop offset="100%" stop-color="#cfa54d"/>
+      </linearGradient>
+    </defs>
+    <!-- Rennes stylisés -->
+    <g fill="none" stroke="url(#train-or)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M156 40 l10 -10 8 2 m-18 8 l-6 12 m6 -12 l10 14 m-4 -14 l7 13"/>
+      <path d="M182 40 l10 -10 8 2 m-18 8 l-6 12 m6 -12 l10 14 m-4 -14 l7 13"/>
+      <path d="M132 44 h72 M148 44 l-2 16 M176 44 l-2 16"/>
+      <!-- Traîneau -->
+      <path d="M34 44 h74 l-6 22 H44 Z"/>
+      <path d="M42 44 V22 q0 -8 10 -8 h22 q8 0 8 8 v22"/>
+      <path d="M30 68 q-10 0 -12 -10 M104 68 q12 0 14 -8"/>
+      <path d="M52 30 h30 M52 38 h22"/>
+    </g>
+    <circle cx="52" cy="26" r="2.5" fill="#f8e3a6"/>
+    <circle cx="80" cy="26" r="2.5" fill="#f8e3a6"/>
+    <!-- Paillettes sur le passage -->
+    <g fill="#fff4c4" opacity="0.75">
+      <circle cx="18" cy="60" r="1.6"/><circle cx="8" cy="52" r="1.2"/><circle cx="24" cy="72" r="1.2"/>
+    </g>
+  </svg>
+
   <canvas id="neige" aria-hidden="true"></canvas>
-  <canvas id="confettis" aria-hidden="true"></canvas>
+  <canvas id="magie" aria-hidden="true"></canvas>
+  <div class="flash" id="flash" aria-hidden="true"></div>
   <div class="halo halo--rouge" aria-hidden="true"></div>
   <div class="halo halo--vert" aria-hidden="true"></div>
   <div class="lueur-douce" aria-hidden="true"></div>
+
+  <!-- Village enneigé en bas de page -->
+  <svg class="village" viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="colline" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#173558"/><stop offset="100%" stop-color="#0b1c36"/>
+      </linearGradient>
+      <linearGradient id="neige-colline" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#dce6f2"/><stop offset="100%" stop-color="#9fb4cd"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 128 Q160 92 320 118 T640 110 T960 120 T1200 100 V160 H0Z" fill="url(#colline)"/>
+    <path d="M0 128 Q160 92 320 118 T640 110 T960 120 T1200 100 V112 Q960 132 640 122 T320 130 T0 140Z" fill="url(#neige-colline)" opacity="0.85"/>
+
+    <!-- Maison 1 -->
+    <g>
+      <rect x="90" y="88" width="66" height="48" fill="#2a2438"/>
+      <path d="M80 90 L123 58 L166 90Z" fill="#e4edf7"/>
+      <rect x="119" y="56" width="8" height="20" fill="#4c3340"/>
+      <rect x="101" y="102" width="12" height="13" fill="#f6d98a"/><rect x="134" y="102" width="12" height="13" fill="#f6d98a"/>
+      <rect x="118" y="112" width="12" height="24" fill="#7a4a2a"/>
+    </g>
+    <!-- Maison 2 -->
+    <g>
+      <rect x="230" y="76" width="82" height="60" fill="#342a3d"/>
+      <path d="M218 78 L271 44 L324 78Z" fill="#e4edf7"/>
+      <rect x="286" y="44" width="10" height="20" fill="#4c3340"/>
+      <rect x="244" y="90" width="14" height="15" fill="#f6d98a"/><rect x="284" y="90" width="14" height="15" fill="#f6d98a"/>
+      <rect x="265" y="106" width="14" height="30" fill="#7a4a2a"/>
+      <circle cx="271" cy="69" r="5" fill="#f6d98a"/>
+    </g>
+    <!-- Sapins du village -->
+    <g fill="#15543b">
+      <path d="M55 136 L38 112 H46 L32 90 H40 L28 72 H82 L70 90 H78 L64 112 H72Z"/>
+      <path d="M375 138 L358 114 H366 L352 92 H360 L348 74 H402 L390 92 H398 L384 114 H392Z"/>
+      <path d="M845 138 L828 114 H836 L822 92 H830 L818 74 H872 L860 92 H868 L854 114 H862Z"/>
+      <path d="M1115 134 L1098 110 H1106 L1092 88 H1100 L1088 70 H1142 L1130 88 H1138 L1124 110 H1132Z"/>
+    </g>
+    <g fill="#e4edf7" opacity="0.8">
+      <path d="M28 72 H82 L76 81 H34Z M348 74 H402 L396 83 H354Z M818 74 H872 L866 83 H824Z M1088 70 H1142 L1136 79 H1094Z"/>
+    </g>
+    <!-- Maison 3 -->
+    <g>
+      <rect x="520" y="90" width="72" height="46" fill="#2a2438"/>
+      <path d="M510 92 L556 60 L602 92Z" fill="#e4edf7"/>
+      <rect x="552" y="58" width="8" height="18" fill="#4c3340"/>
+      <rect x="532" y="102" width="13" height="14" fill="#f6d98a"/><rect x="568" y="102" width="13" height="14" fill="#f6d98a"/>
+    </g>
+    <!-- Maison 4 -->
+    <g>
+      <rect x="930" y="82" width="78" height="54" fill="#342a3d"/>
+      <path d="M918 84 L969 50 L1020 84Z" fill="#e4edf7"/>
+      <rect x="992" y="50" width="9" height="20" fill="#4c3340"/>
+      <rect x="944" y="96" width="14" height="15" fill="#f6d98a"/><rect x="982" y="96" width="14" height="15" fill="#f6d98a"/>
+      <rect x="964" y="112" width="13" height="24" fill="#7a4a2a"/>
+    </g>
+    <!-- Guirlandes entre maisons -->
+    <path d="M166 96 Q200 110 230 94 M312 92 Q344 106 375 96 M602 96 Q720 124 818 98 M910 98 Q925 108 930 98" fill="none" stroke="#e8c36a" stroke-width="1.4" opacity="0.6" stroke-dasharray="3 5"/>
+    <g fill="#f8e3a6" opacity="0.85">
+      <circle cx="198" cy="104" r="2"/><circle cx="344" cy="100" r="2"/><circle cx="710" cy="112" r="2"/><circle cx="920" cy="102" r="2"/>
+    </g>
+  </svg>
 
   <main class="scene">
     <header class="topbar">
@@ -51,123 +146,138 @@
         </div>
         <p class="compte__festif" id="compte-festif" hidden>C'est Noël ! ✨</p>
       </div>
+      <button class="bouton-son" id="son" type="button" aria-pressed="true" aria-label="Couper le son">
+        <span id="son-icone" aria-hidden="true">🔊</span> <span id="son-texte">Couper le son</span>
+      </button>
     </header>
 
     <section class="stage" id="intro" aria-label="Votre cadeau de Noël">
-      <p class="eyebrow">Un petit quelque chose pour vous</p>
-      <div class="cadeau" id="cadeau" aria-hidden="true">
-        <div class="cadeau__eclat"></div>
-        <div class="cadeau__couvercle">
-          <div class="cadeau__noeud">
-            <span class="cadeau__ruban-boucle cadeau__ruban-boucle--gauche"></span>
-            <span class="cadeau__ruban-boucle cadeau__ruban-boucle--droite"></span>
-            <span class="cadeau__noeud-centre"></span>
+      <p class="eyebrow">La magie de Noël frappe à votre porte</p>
+
+      <button class="cadeau-bouton" id="cadeau-bouton" type="button" aria-label="Toucher le cadeau pour découvrir la surprise">
+        <span class="cadeau" id="cadeau" aria-hidden="true">
+          <span class="cadeau__eclat"></span>
+          <span class="cadeau__couvercle">
+            <span class="cadeau__couvercle-dessus"></span>
+            <span class="cadeau__couvercle-face">
+              <span class="cadeau__ruban-couvercle"></span>
+            </span>
+            <span class="cadeau__noeud">
+              <span class="cadeau__ruban-boucle cadeau__ruban-boucle--gauche"></span>
+              <span class="cadeau__ruban-boucle cadeau__ruban-boucle--droite"></span>
+              <span class="cadeau__noeud-centre"></span>
+            </span>
+          </span>
+          <span class="cadeau__boite">
+            <span class="cadeau__face cadeau__face--avant">
+              <span class="cadeau__reflet"></span>
+              <span class="cadeau__ruban-vertical"></span>
+              <span class="cadeau__ruban-horizontal"></span>
+              <span class="cadeau__fente cadeau__fente--1"></span>
+              <span class="cadeau__fente cadeau__fente--2"></span>
+              <span class="cadeau__fente cadeau__fente--3"></span>
+            </span>
+            <span class="cadeau__face cadeau__face--droite">
+              <span class="cadeau__ruban-droite"></span>
+              <span class="cadeau__fente cadeau__fente--4"></span>
+            </span>
+          </span>
+          <span class="cadeau__ombre"></span>
+        </span>
+      </button>
+
+      <!-- Carte qui sort de la boîte, grandit et se retourne -->
+      <div class="carte-volante" id="carte-volante" aria-hidden="true" hidden>
+        <div class="carte-volante__interieur">
+          <div class="carte-volante__face carte-volante__face--dos">
+            <span class="carte-volante__sceau">✦</span>
+            <span>Pour vous</span>
+          </div>
+          <div class="carte-volante__face carte-volante__face--recto">
+            <span class="carte-volante__titre" id="carte-volante-titre">Joyeux Noël !</span>
+            <span class="carte-volante__trait">✦ ✦ ✦</span>
           </div>
         </div>
-        <div class="cadeau__boite">
-          <span class="cadeau__reflet"></span>
-          <span class="cadeau__ruban-vertical"></span>
-          <span class="cadeau__ruban-horizontal"></span>
-          <span class="cadeau__lumiere cadeau__lumiere--1"></span>
-          <span class="cadeau__lumiere cadeau__lumiere--2"></span>
-          <span class="cadeau__lumiere cadeau__lumiere--3"></span>
-          <span class="cadeau__lumiere cadeau__lumiere--4"></span>
-          <span class="cadeau__lumiere cadeau__lumiere--5"></span>
-          <span class="cadeau__lumiere cadeau__lumiere--6"></span>
-        </div>
-        <div class="cadeau__ombre"></div>
       </div>
-      <h1 class="titre">Un cadeau vous attend…</h1>
-      <p class="sous-titre">Il n'attend plus qu'un geste de votre part.</p>
+
+      <h1 class="titre" id="titre-intro">Psst… le Père Noël a laissé quelque chose pour vous<span class="titre__nom" id="intro-nom"></span> !</h1>
+      <p class="sous-titre">Fermez les yeux, faites un vœu, puis touchez le cadeau.</p>
       <button class="bouton bouton--principal" id="ouvrir" type="button">
-        <span aria-hidden="true">🎁</span> Ouvrir mon cadeau
+        <span aria-hidden="true">✨</span> Découvrir ma surprise
       </button>
     </section>
 
     <section class="revele" id="revele" aria-live="polite" hidden>
       <div class="carte">
-        <svg class="sapin" viewBox="0 0 260 320" role="img" aria-label="Un sapin de Noël décoré de boules et de lumières qui clignotent">
-          <defs>
-            <radialGradient id="etoile-glow">
-              <stop offset="0%" stop-color="#fff6d1" stop-opacity="0.95"/>
-              <stop offset="100%" stop-color="#f6d98a" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="tronc" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#4b2b19"/>
-              <stop offset="45%" stop-color="#8c5733"/>
-              <stop offset="100%" stop-color="#3e2313"/>
-            </linearGradient>
-            <linearGradient id="branche" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#318a5d"/>
-              <stop offset="55%" stop-color="#196443"/>
-              <stop offset="100%" stop-color="#0b3f2c"/>
-            </linearGradient>
-            <radialGradient id="boule-rouge" cx="35%" cy="30%">
-              <stop offset="0%" stop-color="#f27b88"/>
-              <stop offset="45%" stop-color="#c83248"/>
-              <stop offset="100%" stop-color="#731324"/>
-            </radialGradient>
-            <radialGradient id="boule-or" cx="35%" cy="30%">
-              <stop offset="0%" stop-color="#fff3c9"/>
-              <stop offset="45%" stop-color="#e8c36a"/>
-              <stop offset="100%" stop-color="#a87b2e"/>
-            </radialGradient>
-          </defs>
-
-          <ellipse cx="130" cy="308" rx="76" ry="9" fill="#061124" opacity="0.6"/>
-          <circle cx="130" cy="48" r="52" fill="url(#etoile-glow)"/>
-          <path d="M116 270h28v30a5 5 0 0 1-5 5h-18a5 5 0 0 1-5-5z" fill="url(#tronc)"/>
-
-          <!-- Étages du sapin -->
-          <path d="M130 68 Q118 96 96 126 Q112 122 118 126 Q102 158 76 190 Q94 184 102 190 Q82 226 52 262 Q74 254 84 262 Q60 286 40 300 Q130 316 220 300 Q200 286 176 262 Q186 254 208 262 Q178 226 158 190 Q166 184 184 190 Q158 158 142 126 Q148 122 164 126 Q142 96 130 68Z" fill="url(#branche)" stroke="#46a372" stroke-width="1.6" stroke-linejoin="round"/>
-          <!-- Neige délicate sur les pointes -->
-          <path d="M130 68 Q120 88 106 110 Q120 102 130 108 Q140 102 154 110 Q140 88 130 68Z M96 126 Q112 122 118 126 Q106 136 96 126Z M142 126 Q148 122 164 126 Q154 136 142 126Z M76 190 Q94 184 102 190 Q88 202 76 190Z M158 190 Q166 184 184 190 Q172 202 158 190Z M52 262 Q74 254 84 262 Q66 274 52 262Z M176 262 Q186 254 208 262 Q194 274 176 262Z" fill="#f6f1e6" opacity="0.55"/>
-
-          <!-- Guirlandes dorées -->
-          <path d="M96 126 Q130 144 164 126 M76 190 Q130 216 184 190 M52 262 Q130 292 208 262 M40 300 Q130 322 220 300" fill="none" stroke="#e8c36a" stroke-width="1.4" opacity="0.62" stroke-dasharray="3 4"/>
-
-          <!-- Étoile du sommet -->
-          <g class="sapin__etoile">
-            <path d="M130 14 l5.4 12 13.2 1.4 -9.9 8.9 2.8 13 -11.5 -6.8 -11.5 6.8 2.8 -13 -9.9 -8.9 13.2 -1.4z" fill="#f6d98a" stroke="#fff6d8" stroke-width="1.2"/>
-            <path d="M130 2v8 M130 54v6 M100 28h-7 M160 28h7" stroke="#f8e3a6" stroke-width="1.4" stroke-linecap="round" opacity="0.75"/>
-          </g>
-
-          <!-- Boules avec reflet -->
-          <g>
-            <circle cx="112" cy="146" r="5.5" fill="url(#boule-rouge)"/><circle cx="150" cy="158" r="5.5" fill="url(#boule-or)"/>
-            <circle cx="98" cy="206" r="6.5" fill="url(#boule-or)"/><circle cx="138" cy="214" r="6.5" fill="url(#boule-rouge)"/>
-            <circle cx="170" cy="204" r="6" fill="url(#boule-rouge)"/>
-            <circle cx="78" cy="270" r="7" fill="url(#boule-rouge)"/><circle cx="126" cy="280" r="7" fill="url(#boule-or)"/>
-            <circle cx="180" cy="270" r="7" fill="url(#boule-or)"/>
-          </g>
-
-          <!-- Lumières qui clignotent -->
-          <g class="sapin__lumieres">
-            <circle class="lum lum--1" cx="110" cy="118" r="3.4"/>
-            <circle class="lum lum--2" cx="150" cy="118" r="3.4"/>
-            <circle class="lum lum--3" cx="92" cy="176" r="3.6"/>
-            <circle class="lum lum--4" cx="130" cy="184" r="3.6"/>
-            <circle class="lum lum--5" cx="168" cy="176" r="3.6"/>
-            <circle class="lum lum--6" cx="68" cy="246" r="3.8"/>
-            <circle class="lum lum--7" cx="108" cy="254" r="3.8"/>
-            <circle class="lum lum--8" cx="152" cy="254" r="3.8"/>
-            <circle class="lum lum--1" cx="192" cy="246" r="3.8"/>
-            <circle class="lum lum--3" cx="58" cy="292" r="3.8"/>
-            <circle class="lum lum--5" cx="102" cy="298" r="3.8"/>
-            <circle class="lum lum--7" cx="158" cy="298" r="3.8"/>
-            <circle class="lum lum--2" cx="202" cy="292" r="3.8"/>
-          </g>
-        </svg>
-
         <p class="eyebrow">Pour toi, avec tout mon cœur</p>
-        <h1 class="titre titre--revele" id="titre-noel">Joyeux Noël [NOM DU DESTINATAIRE] !</h1>
+        <h1 class="titre titre--revele" id="titre-noel">Joyeux Noël !</h1>
         <div class="trait" aria-hidden="true">✦</div>
-        <p class="message">
-          Que cette nuit de Noël t'apporte douceur, lumière et de beaux moments à partager.
-          Que les petits bonheurs viennent illuminer tes journées, et que la magie des fêtes
-          reste encore un peu avec toi après les guirlandes.
-        </p>
-        <p class="signature">Avec toute mon affection,<br><span id="signature-nom">[MON NOM]</span></p>
+
+        <button class="sapin-interactif" id="sapin-interactif" type="button" aria-label="Toucher le sapin pour ajouter une boule">
+          <svg class="sapin" viewBox="0 0 260 320" role="img" aria-label="Un sapin de Noël à décorer">
+            <defs>
+              <radialGradient id="etoile-glow">
+                <stop offset="0%" stop-color="#fff6d1" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#f6d98a" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="tronc" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#4b2b19"/>
+                <stop offset="45%" stop-color="#8c5733"/>
+                <stop offset="100%" stop-color="#3e2313"/>
+              </linearGradient>
+              <linearGradient id="branche" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#318a5d"/>
+                <stop offset="55%" stop-color="#196443"/>
+                <stop offset="100%" stop-color="#0b3f2c"/>
+              </linearGradient>
+              <radialGradient id="boule-rouge" cx="35%" cy="30%">
+                <stop offset="0%" stop-color="#f27b88"/><stop offset="45%" stop-color="#c83248"/><stop offset="100%" stop-color="#731324"/>
+              </radialGradient>
+              <radialGradient id="boule-or" cx="35%" cy="30%">
+                <stop offset="0%" stop-color="#fff3c9"/><stop offset="45%" stop-color="#e8c36a"/><stop offset="100%" stop-color="#a87b2e"/>
+              </radialGradient>
+              <radialGradient id="boule-bleue" cx="35%" cy="30%">
+                <stop offset="0%" stop-color="#b8dcff"/><stop offset="45%" stop-color="#4e8fd6"/><stop offset="100%" stop-color="#1f4d8a"/>
+              </radialGradient>
+            </defs>
+
+            <ellipse cx="130" cy="308" rx="76" ry="9" fill="#061124" opacity="0.6"/>
+            <circle cx="130" cy="48" r="52" fill="url(#etoile-glow)"/>
+            <path d="M116 270h28v30a5 5 0 0 1-5 5h-18a5 5 0 0 1-5-5z" fill="url(#tronc)"/>
+
+            <path d="M130 68 Q118 96 96 126 Q112 122 118 126 Q102 158 76 190 Q94 184 102 190 Q82 226 52 262 Q74 254 84 262 Q60 286 40 300 Q130 316 220 300 Q200 286 176 262 Q186 254 208 262 Q178 226 158 190 Q166 184 184 190 Q158 158 142 126 Q148 122 164 126 Q142 96 130 68Z" fill="url(#branche)" stroke="#46a372" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M130 68 Q120 88 106 110 Q120 102 130 108 Q140 102 154 110 Q140 88 130 68Z M96 126 Q112 122 118 126 Q106 136 96 126Z M142 126 Q148 122 164 126 Q154 136 142 126Z M76 190 Q94 184 102 190 Q88 202 76 190Z M158 190 Q166 184 184 190 Q172 202 158 190Z M52 262 Q74 254 84 262 Q66 274 52 262Z M176 262 Q186 254 208 262 Q194 274 176 262Z" fill="#f6f1e6" opacity="0.5"/>
+            <path d="M96 126 Q130 144 164 126 M76 190 Q130 216 184 190 M52 262 Q130 292 208 262 M40 300 Q130 322 220 300" fill="none" stroke="#e8c36a" stroke-width="1.4" opacity="0.6" stroke-dasharray="3 4"/>
+
+            <g class="sapin__etoile">
+              <path d="M130 14 l5.4 12 13.2 1.4 -9.9 8.9 2.8 13 -11.5 -6.8 -11.5 6.8 2.8 -13 -9.9 -8.9 13.2 -1.4z" fill="#f6d98a" stroke="#fff6d8" stroke-width="1.2"/>
+            </g>
+
+            <!-- Boules ajoutées au toucher -->
+            <g id="sapin-boules"></g>
+
+            <!-- Lumières qui clignotent -->
+            <g class="sapin__lumieres">
+              <circle class="lum lum--1" cx="110" cy="118" r="3.4"/>
+              <circle class="lum lum--2" cx="150" cy="118" r="3.4"/>
+              <circle class="lum lum--3" cx="92" cy="176" r="3.6"/>
+              <circle class="lum lum--4" cx="130" cy="184" r="3.6"/>
+              <circle class="lum lum--5" cx="168" cy="176" r="3.6"/>
+              <circle class="lum lum--6" cx="68" cy="246" r="3.8"/>
+              <circle class="lum lum--7" cx="108" cy="254" r="3.8"/>
+              <circle class="lum lum--8" cx="152" cy="254" r="3.8"/>
+              <circle class="lum lum--1" cx="192" cy="246" r="3.8"/>
+              <circle class="lum lum--3" cx="58" cy="292" r="3.8"/>
+              <circle class="lum lum--5" cx="102" cy="298" r="3.8"/>
+              <circle class="lum lum--7" cx="158" cy="298" r="3.8"/>
+              <circle class="lum lum--2" cx="202" cy="292" r="3.8"/>
+            </g>
+          </svg>
+        </button>
+        <p class="sapin-indice" id="sapin-indice">Touchez le sapin pour le décorer ✨</p>
+
+        <p class="message" id="message-carte"></p>
+        <p class="signature">Avec toute mon affection,<br><span id="signature-nom"></span></p>
 
         <div class="actions">
           <button class="bouton bouton--musique" id="musique" type="button" aria-pressed="false">
@@ -176,6 +286,9 @@
           </button>
           <button class="bouton bouton--partager" id="ouvrir-partage" type="button">
             <span aria-hidden="true">💌</span> Envoyer mes vœux
+          </button>
+          <button class="bouton bouton--revoir" id="revoir" type="button" hidden>
+            <span aria-hidden="true">🎄</span> Revoir la magie
           </button>
         </div>
       </div>
@@ -201,12 +314,20 @@
           <label for="champ-de">De la part de</label>
           <input id="champ-de" name="de" type="text" maxlength="40" placeholder="Ex. Alex" autocomplete="off">
         </div>
+        <fieldset class="messages-choix">
+          <legend>Choisissez votre message</legend>
+          <div class="messages-choix__grille">
+            <label class="choix"><input type="radio" name="msg" value="famille" checked><span>🏡 Famille</span></label>
+            <label class="choix"><input type="radio" name="msg" value="ami"><span>🌟 Ami</span></label>
+            <label class="choix"><input type="radio" name="msg" value="amour"><span>💌 Amour</span></label>
+          </div>
+        </fieldset>
       </form>
 
       <div class="apercu">
         <p class="apercu__label">Aperçu du message</p>
         <p class="apercu__titre" id="apercu-titre"></p>
-        <p class="apercu__texte">Que cette nuit de Noël t'apporte douceur, lumière et de beaux moments à partager.</p>
+        <p class="apercu__texte" id="apercu-message"></p>
         <p class="apercu__signature" id="apercu-signature"></p>
       </div>
 

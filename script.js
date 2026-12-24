@@ -12,123 +12,145 @@ const EXPEDITEUR = "[MON NOM]";
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const LONGUEUR_MAX = 40;
+  const SVG_NS = "http://www.w3.org/2000/svg";
 
   function limiterNom(valeur) {
     if (typeof valeur !== "string") return "";
     return Array.from(valeur.replace(/[\u0000-\u001f\u007f]/g, "").trim()).slice(0, LONGUEUR_MAX).join("");
   }
-  function estPlaceholder(valeur) {
-    return !valeur || /^\[.*\]$/.test(valeur);
-  }
+  function estPlaceholder(valeur) { return !valeur || /^\[.*\]$/.test(valeur); }
   function aleatoire(min, max) { return min + Math.random() * (max - min); }
 
-  // --- Personnalisation (lien ?pour=...&de=... ou constantes) --
-  const params = new URLSearchParams(window.location.search);
-  const destinataire = limiterNom(params.get("pour")) ||
-    (estPlaceholder(DESTINATAIRE) ? DESTINATAIRE : limiterNom(DESTINATAIRE));
-  const expediteur = limiterNom(params.get("de")) ||
-    (estPlaceholder(EXPEDITEUR) ? EXPEDITEUR : limiterNom(EXPEDITEUR));
+  const MESSAGES = {
+    famille: {
+      label: "Famille",
+      corps: "Que la chaleur du foyer et les rires partagés illuminent votre Noël. Que cette nuit douce vous réunisse autour de tout ce qui compte, et que l'année qui vient soit pleine de tendresse."
+    },
+    ami: {
+      label: "Ami",
+      corps: "Merci d'être là, de rendre les journées plus légères et les soirées plus lumineuses. Que ce Noël t'apporte de beaux moments, de grands éclats de rire et autant de joie que tu en donnes autour de toi."
+    },
+    amour: {
+      label: "Amour",
+      corps: "De tous les cadeaux de Noël, tu es mon préféré. Que cette nuit t'enveloppe de douceur, que nos moments ensemble restent les plus beaux, et que chaque jour près de toi ressemble un peu à la magie des fêtes."
+    }
+  };
 
+  // --- Personnalisation (lien ?pour=&de=&msg= ou constantes) --
+  const params = new URLSearchParams(window.location.search);
+  const nomDuLien = limiterNom(params.get("pour"));
+  const destinataire = nomDuLien || (estPlaceholder(DESTINATAIRE) ? DESTINATAIRE : limiterNom(DESTINATAIRE));
+  const expediteur = limiterNom(params.get("de")) || (estPlaceholder(EXPEDITEUR) ? EXPEDITEUR : limiterNom(EXPEDITEUR));
+  const messageChoisi = Object.prototype.hasOwnProperty.call(MESSAGES, params.get("msg")) ? params.get("msg") : "famille";
+
+  const introNom = document.getElementById("intro-nom");
   const titreNoel = document.getElementById("titre-noel");
   const signatureNom = document.getElementById("signature-nom");
+  const messageCarte = document.getElementById("message-carte");
+  const carteVolanteTitre = document.getElementById("carte-volante-titre");
+
+  introNom.textContent = nomDuLien ? `, ${nomDuLien}` : "";
   titreNoel.textContent = `Joyeux Noël ${destinataire} !`;
   signatureNom.textContent = expediteur;
+  messageCarte.textContent = MESSAGES[messageChoisi].corps;
+  carteVolanteTitre.textContent = `Joyeux Noël ${destinataire} !`;
   document.title = `Joyeux Noël ${destinataire} !`;
 
-  // --- Ciel étoilé, neige sur 3 profondeurs, confettis --------
-  const ciels = {
+  // --- Ciel : étoiles, neige, confettis / étoiles / feux -----
+  const canvases = {
     etoiles: document.getElementById("etoiles"),
     neige: document.getElementById("neige"),
-    confettis: document.getElementById("confettis")
+    magie: document.getElementById("magie")
   };
-  const cx = {
-    etoiles: ciels.etoiles.getContext("2d"),
-    neige: ciels.neige.getContext("2d"),
-    confettis: ciels.confettis.getContext("2d")
+  const ctx = {
+    etoiles: canvases.etoiles.getContext("2d"),
+    neige: canvases.neige.getContext("2d"),
+    magie: canvases.magie.getContext("2d")
   };
   let etoiles = [];
   let flocons = [];
-  let confettis = [];
+  let particules = [];
+  let fusees = [];
+  let feuxActifs = false;
+  let prochainFeu = 0;
   let neigeActive = !reducedMotion.matches;
   let dernierTemps = 0;
 
   function creerEtoile(w, h) {
     return {
       x: Math.random() * w,
-      y: Math.random() * h * 0.88,
-      r: aleatoire(0.5, 1.7),
+      y: Math.random() * h * 0.85,
+      r: aleatoire(0.5, 1.6),
       base: aleatoire(0.2, 0.6),
       phase: Math.random() * Math.PI * 2,
-      vitesse: aleatoire(0.5, 1.8)
+      vitesse: aleatoire(0.5, 1.6)
     };
   }
 
   function creerFlocon(w, h) {
-    const hasard = Math.random();
-    const couche = hasard < 0.45 ? 0 : hasard < 0.8 ? 1 : 2;
-    const config = [
-      { minR: 0.7, maxR: 1.5, minVy: 9,  maxVy: 18, minOp: 0.18, maxOp: 0.38, vent: 6 },
-      { minR: 1.5, maxR: 2.6, minVy: 20, maxVy: 34, minOp: 0.42, maxOp: 0.68, vent: 12 },
-      { minR: 2.8, maxR: 4.6, minVy: 36, maxVy: 58, minOp: 0.62, maxOp: 0.92, vent: 20 }
+    const p = Math.random();
+    const couche = p < 0.48 ? 0 : p < 0.83 ? 1 : 2;
+    const cfg = [
+      { minR: 0.7, maxR: 1.4, minVy: 9, maxVy: 18, minOp: 0.18, maxOp: 0.36, vent: 6 },
+      { minR: 1.5, maxR: 2.5, minVy: 20, maxVy: 34, minOp: 0.4, maxOp: 0.65, vent: 12 },
+      { minR: 2.7, maxR: 4.3, minVy: 36, maxVy: 56, minOp: 0.58, maxOp: 0.88, vent: 18 }
     ][couche];
     return {
       couche,
       x: Math.random() * w,
       y: Math.random() * h,
-      r: aleatoire(config.minR, config.maxR),
-      vy: aleatoire(config.minVy, config.maxVy),
+      r: aleatoire(cfg.minR, cfg.maxR),
+      vy: aleatoire(cfg.minVy, cfg.maxVy),
       vx: aleatoire(-3, 3),
-      vent: config.vent,
-      opacite: aleatoire(config.minOp, config.maxOp),
+      vent: cfg.vent,
+      opacite: aleatoire(cfg.minOp, cfg.maxOp),
       phase: Math.random() * Math.PI * 2
     };
   }
 
   function redimensionner() {
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.6);
     const w = window.innerWidth;
     const h = window.innerHeight;
-    for (const cle of ["etoiles", "neige", "confettis"]) {
-      ciels[cle].width = Math.round(w * ratio);
-      ciels[cle].height = Math.round(h * ratio);
-      cx[cle].setTransform(ratio, 0, 0, ratio, 0, 0);
+    for (const cle of ["etoiles", "neige", "magie"]) {
+      canvases[cle].width = Math.round(w * ratio);
+      canvases[cle].height = Math.round(h * ratio);
+      ctx[cle].setTransform(ratio, 0, 0, ratio, 0, 0);
     }
     const surface = w * h;
-    etoiles = Array.from({ length: Math.min(150, Math.max(60, Math.round(surface / 6500))) }, () => creerEtoile(w, h));
-    flocons = Array.from({ length: Math.min(160, Math.max(55, Math.round(surface / 9500))) }, () => creerFlocon(w, h));
+    etoiles = Array.from({ length: Math.min(110, Math.max(50, Math.round(surface / 8500))) }, () => creerEtoile(w, h));
+    flocons = Array.from({ length: Math.min(110, Math.max(45, Math.round(surface / 12000))) }, () => creerFlocon(w, h));
     dessinerEtoiles(0);
     dessinerNeige(0);
   }
 
   function dessinerEtoiles(temps) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    cx.etoiles.clearRect(0, 0, w, h);
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.etoiles.clearRect(0, 0, w, h);
     for (const e of etoiles) {
       const a = neigeActive
         ? Math.min(1, Math.max(0.08, e.base + 0.28 * Math.sin(temps * e.vitesse + e.phase)))
         : e.base;
-      cx.etoiles.fillStyle = `rgba(255, 245, 214, ${a})`;
-      cx.etoiles.beginPath();
-      cx.etoiles.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-      cx.etoiles.fill();
-      if (e.r > 1.45) {
-        cx.etoiles.strokeStyle = `rgba(255, 245, 214, ${a * 0.55})`;
-        cx.etoiles.lineWidth = 0.7;
-        cx.etoiles.beginPath();
-        cx.etoiles.moveTo(e.x - e.r * 3, e.y);
-        cx.etoiles.lineTo(e.x + e.r * 3, e.y);
-        cx.etoiles.moveTo(e.x, e.y - e.r * 3);
-        cx.etoiles.lineTo(e.x, e.y + e.r * 3);
-        cx.etoiles.stroke();
+      ctx.etoiles.fillStyle = `rgba(255, 245, 214, ${a})`;
+      ctx.etoiles.beginPath();
+      ctx.etoiles.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.etoiles.fill();
+      if (e.r > 1.4) {
+        ctx.etoiles.strokeStyle = `rgba(255, 245, 214, ${a * 0.5})`;
+        ctx.etoiles.lineWidth = 0.7;
+        ctx.etoiles.beginPath();
+        ctx.etoiles.moveTo(e.x - e.r * 3, e.y);
+        ctx.etoiles.lineTo(e.x + e.r * 3, e.y);
+        ctx.etoiles.moveTo(e.x, e.y - e.r * 3);
+        ctx.etoiles.lineTo(e.x, e.y + e.r * 3);
+        ctx.etoiles.stroke();
       }
     }
   }
 
   function dessinerNeige(dt) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    cx.neige.clearRect(0, 0, w, h);
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.neige.clearRect(0, 0, w, h);
     for (const f of flocons) {
       if (dt > 0) {
         f.phase += dt * (0.7 + f.couche * 0.35);
@@ -139,78 +161,169 @@ const EXPEDITEUR = "[MON NOM]";
         if (f.x < -8) f.x = w + 8;
       }
       if (f.couche === 2) {
-        const g = cx.neige.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 2.2);
+        const g = ctx.neige.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 2.1);
         g.addColorStop(0, `rgba(255, 252, 240, ${f.opacite})`);
-        g.addColorStop(0.45, `rgba(255, 250, 232, ${f.opacite * 0.42})`);
+        g.addColorStop(0.45, `rgba(255, 250, 232, ${f.opacite * 0.4})`);
         g.addColorStop(1, "rgba(255, 250, 232, 0)");
-        cx.neige.fillStyle = g;
-        cx.neige.beginPath();
-        cx.neige.arc(f.x, f.y, f.r * 2.2, 0, Math.PI * 2);
-        cx.neige.fill();
+        ctx.neige.fillStyle = g;
+        ctx.neige.beginPath();
+        ctx.neige.arc(f.x, f.y, f.r * 2.1, 0, Math.PI * 2);
+        ctx.neige.fill();
       } else {
-        cx.neige.fillStyle = `rgba(255, 250, 235, ${f.opacite})`;
-        cx.neige.beginPath();
-        cx.neige.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        cx.neige.fill();
+        ctx.neige.fillStyle = `rgba(255, 250, 235, ${f.opacite})`;
+        ctx.neige.beginPath();
+        ctx.neige.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.neige.fill();
       }
     }
   }
 
-  function declencherConfettis(x, y) {
+  function dessinerEtoile5(c, rayon) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? rayon : rayon * 0.44;
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      i === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+    }
+    c.closePath();
+    c.fill();
+  }
+
+  function ajouterParticule(p) {
+    if (particules.length < 260) particules.push(p);
+  }
+
+  function declencherExplosion(x, y) {
     if (reducedMotion.matches) return;
-    const couleurs = ["#f6d98a", "#e8c36a", "#fff3c9", "#f6d98a", "#c83248", "#2a7d54", "#ffffff"];
-    for (let i = 0; i < 95; i++) {
-      const angle = -Math.PI / 2 + aleatoire(-Math.PI * 0.68, Math.PI * 0.68);
-      const vitesse = aleatoire(150, 430);
-      confettis.push({
-        x: x + aleatoire(-12, 12),
-        y: y + aleatoire(-8, 8),
-        vx: Math.cos(angle) * vitesse,
-        vy: Math.sin(angle) * vitesse - 35,
-        w: aleatoire(4, 8),
-        h: aleatoire(6, 12),
-        rot: Math.random() * Math.PI * 2,
-        vrot: aleatoire(-9, 9),
-        couleur: couleurs[i % couleurs.length],
-        rond: Math.random() < 0.22,
-        vie: 0,
-        duree: aleatoire(1.6, 2.8)
+    const confetti = ["#f6d98a", "#e8c36a", "#fff3c9", "#c83248", "#2a7d54", "#ffffff"];
+    for (let i = 0; i < 62; i++) {
+      const a = aleatoire(-Math.PI, Math.PI);
+      const v = aleatoire(110, 360);
+      ajouterParticule({
+        type: "confetti", x, y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 110,
+        w: aleatoire(4, 8), h: aleatoire(6, 12),
+        rot: Math.random() * Math.PI * 2, vrot: aleatoire(-9, 9),
+        couleur: confetti[i % confetti.length],
+        vie: 0, duree: aleatoire(1.5, 2.6), gravite: 430
+      });
+    }
+    for (let i = 0; i < 22; i++) {
+      const a = aleatoire(-Math.PI, Math.PI);
+      const v = aleatoire(90, 290);
+      ajouterParticule({
+        type: "etoile", x, y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90,
+        r: aleatoire(5, 10), rot: 0, vrot: aleatoire(-4, 4),
+        couleur: i % 3 === 0 ? "#fff6d8" : "#f6d98a",
+        vie: 0, duree: aleatoire(1.4, 2.3), gravite: 240
+      });
+    }
+    for (let i = 0; i < 24; i++) {
+      const a = aleatoire(-Math.PI, Math.PI);
+      const v = aleatoire(60, 210);
+      ajouterParticule({
+        type: "flocon", x, y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
+        r: aleatoire(2.5, 5), couleur: "#fffdf2",
+        vie: 0, duree: aleatoire(1.8, 2.8), gravite: 120
       });
     }
   }
 
-  function dessinerConfettis(dt) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    cx.confettis.clearRect(0, 0, w, h);
-    if (!confettis.length) return;
-    const restants = [];
-    for (const p of confettis) {
+  function lancerFusee() {
+    const w = window.innerWidth, h = window.innerHeight;
+    fusees.push({
+      x: aleatoire(w * 0.12, w * 0.88),
+      y: h + 10,
+      vx: aleatoire(-25, 25),
+      vy: aleatoire(-360, -280),
+      vie: 0,
+      couleur: ["#f6d98a", "#c83248", "#5ee0a8", "#fff4c4"][Math.floor(Math.random() * 4)]
+    });
+  }
+
+  function exploderFusee(f) {
+    const couleurs = [f.couleur, "#f6d98a", "#fff6d8", "#e8c36a"];
+    for (let i = 0; i < 34; i++) {
+      const a = (i / 34) * Math.PI * 2 + aleatoire(-0.08, 0.08);
+      const v = aleatoire(60, 165);
+      ajouterParticule({
+        type: "feu", x: f.x, y: f.y,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        r: aleatoire(1.8, 3.4),
+        couleur: couleurs[i % couleurs.length],
+        vie: 0, duree: aleatoire(0.9, 1.6), gravite: 90
+      });
+    }
+  }
+
+  function dessinerMagie(dt, temps) {
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx.magie.clearRect(0, 0, w, h);
+
+    if (feuxActifs && !reducedMotion.matches && temps >= prochainFeu) {
+      lancerFusee();
+      prochainFeu = temps + aleatoire(3.2, 5.2);
+    }
+
+    const fuseesRestantes = [];
+    for (const f of fusees) {
       if (dt > 0) {
-        p.vy += 430 * dt;
-        p.vx *= (1 - 0.55 * dt);
+        f.x += f.vx * dt;
+        f.y += f.vy * dt;
+        f.vy += 120 * dt;
+        f.vie += dt;
+      }
+      if (f.vy > -45 || f.vie > 1.1) exploderFusee(f);
+      else {
+        ctx.magie.fillStyle = "#fff6d8";
+        ctx.magie.beginPath();
+        ctx.magie.arc(f.x, f.y, 2.4, 0, Math.PI * 2);
+        ctx.magie.fill();
+        fuseesRestantes.push(f);
+      }
+    }
+    fusees = fuseesRestantes;
+
+    const restants = [];
+    for (const p of particules) {
+      if (dt > 0) {
+        p.vy += p.gravite * dt;
+        p.vx *= (1 - 0.5 * dt);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.rot += p.vrot * dt;
+        if (p.vrot) p.rot += p.vrot * dt;
         p.vie += dt;
       }
       if (p.vie >= p.duree || p.y > h + 40) continue;
-      cx.confettis.save();
-      cx.confettis.globalAlpha = Math.max(0, 1 - p.vie / p.duree);
-      cx.confettis.translate(p.x, p.y);
-      cx.confettis.rotate(p.rot);
-      cx.confettis.fillStyle = p.couleur;
-      if (p.rond) {
-        cx.confettis.beginPath();
-        cx.confettis.arc(0, 0, p.w / 2, 0, Math.PI * 2);
-        cx.confettis.fill();
+      const alpha = Math.max(0, 1 - p.vie / p.duree);
+      ctx.magie.save();
+      ctx.magie.globalAlpha = alpha;
+      ctx.magie.translate(p.x, p.y);
+      ctx.magie.fillStyle = p.couleur;
+      if (p.type === "confetti") {
+        ctx.magie.rotate(p.rot);
+        ctx.magie.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      } else if (p.type === "etoile") {
+        ctx.magie.rotate(p.rot);
+        ctx.magie.shadowColor = "#f6d98a";
+        ctx.magie.shadowBlur = 8;
+        dessinerEtoile5(ctx.magie, p.r);
       } else {
-        cx.confettis.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.magie.beginPath();
+        ctx.magie.arc(0, 0, p.r, 0, Math.PI * 2);
+        ctx.magie.fill();
+        if (p.type === "feu") {
+          ctx.magie.shadowColor = p.couleur;
+          ctx.magie.shadowBlur = 10;
+        }
       }
-      cx.confettis.restore();
+      ctx.magie.restore();
       restants.push(p);
     }
-    confettis = restants;
+    particules = restants;
   }
 
   function boucle(t) {
@@ -219,7 +332,7 @@ const EXPEDITEUR = "[MON NOM]";
     dernierTemps = t;
     dessinerEtoiles(t / 1000);
     dessinerNeige(dt);
-    dessinerConfettis(dt);
+    dessinerMagie(dt, t / 1000);
     requestAnimationFrame(boucle);
   }
 
@@ -229,8 +342,10 @@ const EXPEDITEUR = "[MON NOM]";
       dernierTemps = 0;
       requestAnimationFrame(boucle);
     } else {
-      confettis = [];
-      cx.confettis.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      feuxActifs = false;
+      particules = [];
+      fusees = [];
+      ctx.magie.clearRect(0, 0, window.innerWidth, window.innerHeight);
       dessinerEtoiles(0);
       dessinerNeige(0);
     }
@@ -251,7 +366,6 @@ const EXPEDITEUR = "[MON NOM]";
     minutes: document.getElementById("minutes"),
     secondes: document.getElementById("secondes")
   };
-
   function deuxChiffres(n) { return String(n).padStart(2, "0"); }
 
   function mettreAJourCompte() {
@@ -259,14 +373,12 @@ const EXPEDITEUR = "[MON NOM]";
     const annee = maintenant.getFullYear();
     const noel = new Date(annee, 11, 25, 0, 0, 0, 0);
     const lendemain = new Date(annee, 11, 26, 0, 0, 0, 0);
-
     if (maintenant >= noel && maintenant < lendemain) {
       els.unites.hidden = true;
       els.titre.hidden = true;
       els.festif.hidden = false;
       return;
     }
-
     const cible = maintenant < noel ? noel : new Date(annee + 1, 11, 25, 0, 0, 0, 0);
     const reste = Math.max(0, Math.floor((cible - maintenant) / 1000));
     els.unites.hidden = false;
@@ -280,59 +392,31 @@ const EXPEDITEUR = "[MON NOM]";
 
   mettreAJourCompte();
   setInterval(mettreAJourCompte, 1000);
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) mettreAJourCompte();
-  });
 
-  // --- Ouverture du cadeau + confettis dorés ------------------
-  const boutonOuvrir = document.getElementById("ouvrir");
-  const cadeau = document.getElementById("cadeau");
-  const intro = document.getElementById("intro");
-  const revele = document.getElementById("revele");
-
-  boutonOuvrir.addEventListener("click", () => {
-    boutonOuvrir.disabled = true;
-    const r = cadeau.getBoundingClientRect();
-    declencherConfettis(r.left + r.width / 2, r.top + r.height * 0.42);
-    cadeau.classList.add("cadeau--ouvert");
-    const delai = reducedMotion.matches ? 0 : 850;
-    window.setTimeout(() => {
-      intro.hidden = true;
-      revele.hidden = false;
-      titreNoel.setAttribute("tabindex", "-1");
-      titreNoel.focus({ preventScroll: true });
-    }, delai);
-  });
-
-  // --- Mélodie originale (Web Audio API, uniquement au clic) --
+  // --- Audio : effet d'ouverture, mélodie, interrupteur ------
+  const boutonSon = document.getElementById("son");
+  const sonIcone = document.getElementById("son-icone");
+  const sonTexte = document.getElementById("son-texte");
   const boutonMusique = document.getElementById("musique");
   const musiqueIcone = document.getElementById("musique-icone");
   const musiqueTexte = document.getElementById("musique-texte");
 
-  const BPM = 88;
-  const BEAT = 60 / BPM;
-  const BOUCLE = 16 * BEAT;
+  let sonActive = true;
+  let audio = null, master = null;
+  let enLecture = false, minuteur = null, prochaineBoucle = 0, oscillateurs = [];
 
+  const BPM = 88, BEAT = 60 / BPM, BOUCLE = 16 * BEAT;
   const MELODIE = [
-    [0,   659.25, 1], [1,   783.99, 1], [2,  1046.50, 1.5], [3.5, 987.77, 0.5],
-    [4,   880.00, 1], [5,   783.99, 1], [6,   659.25, 2],
-    [8,   587.33, 1], [9,   698.46, 1], [10,  880.00, 1.5], [11.5, 783.99, 0.5],
-    [12,  659.25, 1], [13,  587.33, 1], [14,  523.25, 2]
+    [0, 659.25, 1], [1, 783.99, 1], [2, 1046.50, 1.5], [3.5, 987.77, 0.5],
+    [4, 880.00, 1], [5, 783.99, 1], [6, 659.25, 2],
+    [8, 587.33, 1], [9, 698.46, 1], [10, 880.00, 1.5], [11.5, 783.99, 0.5],
+    [12, 659.25, 1], [13, 587.33, 1], [14, 523.25, 2]
   ];
   const ACCORDS = [
-    [0,  [261.63, 329.63, 392.00], 4],
-    [4,  [220.00, 261.63, 329.63], 4],
-    [8,  [174.61, 220.00, 261.63], 4],
-    [12, [196.00, 246.94, 293.66], 2],
+    [0, [261.63, 329.63, 392.00], 4], [4, [220.00, 261.63, 329.63], 4],
+    [8, [174.61, 220.00, 261.63], 4], [12, [196.00, 246.94, 293.66], 2],
     [14, [261.63, 329.63, 392.00], 2]
   ];
-
-  let audio = null;
-  let master = null;
-  let enLecture = false;
-  let minuteur = null;
-  let prochaineBoucle = 0;
-  let oscillateurs = [];
 
   function initialiserAudio() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -340,14 +424,12 @@ const EXPEDITEUR = "[MON NOM]";
     audio = new AudioCtx();
     master = audio.createGain();
     master.gain.value = 0.24;
-
     const delai = audio.createDelay(1);
     delai.delayTime.value = 0.3;
     const retroaction = audio.createGain();
     retroaction.gain.value = 0.16;
     const humide = audio.createGain();
     humide.gain.value = 0.14;
-
     master.connect(audio.destination);
     master.connect(delai);
     delai.connect(retroaction);
@@ -357,32 +439,29 @@ const EXPEDITEUR = "[MON NOM]";
     return true;
   }
 
-  function jouerCloche(t, freq, duree) {
+  function jouerCloche(t, freq, duree, volume = 0.26) {
     const d = duree * BEAT;
     const gain = audio.createGain();
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.26, t + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.45);
+    gain.gain.linearRampToValueAtTime(volume, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.4);
     gain.connect(master);
 
     const fond = audio.createOscillator();
     fond.type = "sine";
     fond.frequency.value = freq;
     fond.connect(gain);
-
-    const harmonique = audio.createOscillator();
-    harmonique.type = "sine";
-    harmonique.frequency.value = freq * 2;
+    const harm = audio.createOscillator();
+    harm.type = "sine";
+    harm.frequency.value = freq * 2;
     const gHarm = audio.createGain();
     gHarm.gain.value = 0.22;
-    harmonique.connect(gHarm);
+    harm.connect(gHarm);
     gHarm.connect(gain);
 
-    fond.start(t);
-    harmonique.start(t);
-    fond.stop(t + d + 0.5);
-    harmonique.stop(t + d + 0.5);
-    oscillateurs.push(fond, harmonique);
+    fond.start(t); harm.start(t);
+    fond.stop(t + d + 0.45); harm.stop(t + d + 0.45);
+    oscillateurs.push(fond, harm);
   }
 
   function jouerAccord(t, freqs, duree) {
@@ -397,7 +476,6 @@ const EXPEDITEUR = "[MON NOM]";
     gain.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.2);
     filtre.connect(gain);
     gain.connect(master);
-
     for (const freq of freqs) {
       const osc = audio.createOscillator();
       osc.type = "triangle";
@@ -407,6 +485,24 @@ const EXPEDITEUR = "[MON NOM]";
       osc.stop(t + d + 0.25);
       oscillateurs.push(osc);
     }
+  }
+
+  function jouerEffetSonore() {
+    if (!sonActive) return;
+    if (!audio && !initialiserAudio()) return;
+    audio.resume().catch(() => {});
+    const debut = audio.currentTime + 0.04;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+      jouerCloche(debut + i * 0.1, freq, 0.35, 0.2);
+    });
+  }
+
+  function jouerTinyNote(index) {
+    if (!sonActive) return;
+    if (!audio && !initialiserAudio()) return;
+    audio.resume().catch(() => {});
+    const notes = [659.25, 783.99, 880, 1046.5, 1174.66];
+    jouerCloche(audio.currentTime + 0.01, notes[index % notes.length], 0.25, 0.12);
   }
 
   function ajouterBoucle(debut) {
@@ -425,9 +521,7 @@ const EXPEDITEUR = "[MON NOM]";
   function arreterMusique() {
     enLecture = false;
     if (minuteur) { clearInterval(minuteur); minuteur = null; }
-    for (const osc of oscillateurs) {
-      try { osc.stop(); } catch (_) { /* déjà arrêté */ }
-    }
+    for (const osc of oscillateurs) { try { osc.stop(); } catch (_) {} }
     oscillateurs = [];
     if (audio && audio.state === "running") audio.suspend().catch(() => {});
     boutonMusique.setAttribute("aria-pressed", "false");
@@ -437,37 +531,187 @@ const EXPEDITEUR = "[MON NOM]";
 
   boutonMusique.addEventListener("click", () => {
     if (enLecture) { arreterMusique(); return; }
+    if (!sonActive) {
+      sonActive = true;
+      boutonSon.setAttribute("aria-pressed", "true");
+      sonIcone.textContent = "🔊";
+      sonTexte.textContent = "Couper le son";
+    }
     if (!audio && !initialiserAudio()) {
       musiqueTexte.textContent = "Audio non disponible";
       boutonMusique.disabled = true;
       return;
     }
-    audio.resume().then(() => {
-      oscillateurs = [];
-      enLecture = true;
-      prochaineBoucle = audio.currentTime + 0.08;
-      planifier();
-      minuteur = setInterval(planifier, 150);
-      boutonMusique.setAttribute("aria-pressed", "true");
-      musiqueIcone.textContent = "♫";
-      musiqueTexte.textContent = "Couper la mélodie";
-    }).catch(() => {
-      musiqueTexte.textContent = "Réessayer la mélodie";
-    });
+    audio.resume().catch(() => {});
+    oscillateurs = [];
+    enLecture = true;
+    prochaineBoucle = audio.currentTime + 0.08;
+    planifier();
+    minuteur = setInterval(planifier, 150);
+    boutonMusique.setAttribute("aria-pressed", "true");
+    musiqueIcone.textContent = "♫";
+    musiqueTexte.textContent = "Couper la mélodie";
+  });
+
+  boutonSon.addEventListener("click", () => {
+    sonActive = !sonActive;
+    boutonSon.setAttribute("aria-pressed", String(sonActive));
+    boutonSon.setAttribute("aria-label", sonActive ? "Couper le son" : "Activer le son");
+    sonIcone.textContent = sonActive ? "🔊" : "🔇";
+    sonTexte.textContent = sonActive ? "Couper le son" : "Activer le son";
+    if (!sonActive) arreterMusique();
   });
 
   document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) mettreAJourCompte();
     if (document.hidden && enLecture) arreterMusique();
   });
 
-  // --- Partage de vœux ---------------------------------------
+  // --- Séquence d'ouverture (~4 secondes) --------------------
+  const boutonOuvrir = document.getElementById("ouvrir");
+  const cadeauBouton = document.getElementById("cadeau-bouton");
+  const cadeau = document.getElementById("cadeau");
+  const carteVolante = document.getElementById("carte-volante");
+  const intro = document.getElementById("intro");
+  const revele = document.getElementById("revele");
+  const boutonRevoir = document.getElementById("revoir");
+
+  let ouvertureEnCours = false;
+  let minuteurs = [];
+  let minuteurSaisie = null;
+
+  function programmer(fn, ms) { minuteurs.push(window.setTimeout(fn, reducedMotion.matches ? 0 : ms)); }
+  function effacerProgrammation() {
+    minuteurs.forEach(clearTimeout);
+    minuteurs = [];
+    if (minuteurSaisie) { clearInterval(minuteurSaisie); minuteurSaisie = null; }
+    messageCarte.classList.remove("message--ecriture");
+  }
+
+  function demarrerSaisie() {
+    const texte = MESSAGES[messageChoisi].corps;
+    if (reducedMotion.matches) {
+      messageCarte.textContent = texte;
+      return;
+    }
+    messageCarte.textContent = "";
+    messageCarte.classList.add("message--ecriture");
+    let i = 0;
+    minuteurSaisie = setInterval(() => {
+      i += 3;
+      messageCarte.textContent = texte.slice(0, i);
+      if (i >= texte.length) {
+        clearInterval(minuteurSaisie);
+        minuteurSaisie = null;
+        messageCarte.classList.remove("message--ecriture");
+      }
+    }, 25);
+  }
+
+  function terminerOuverture() {
+    intro.hidden = true;
+    carteVolante.hidden = true;
+    revele.hidden = false;
+    demarrerSaisie();
+    titreNoel.setAttribute("tabindex", "-1");
+    titreNoel.focus({ preventScroll: true });
+    ouvertureEnCours = false;
+  }
+
+  function demarrerOuverture() {
+    if (ouvertureEnCours) return;
+    ouvertureEnCours = true;
+    effacerProgrammation();
+    feuxActifs = false;
+    particules = [];
+    fusees = [];
+    ctx.magie.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    boutonOuvrir.disabled = true;
+    cadeauBouton.disabled = true;
+    boutonRevoir.hidden = true;
+    carteVolante.hidden = false;
+    carteVolanteTitre.textContent = `Joyeux Noël ${destinataire} !`;
+
+    jouerEffetSonore();
+    document.body.classList.remove("ouverture");
+    void document.body.offsetWidth;
+    document.body.classList.add("ouverture");
+
+    if (reducedMotion.matches) { terminerOuverture(); return; }
+
+    const r = cadeau.getBoundingClientRect();
+    const origineX = r.left + r.width / 2;
+    const origineY = r.top + r.height * 0.42;
+
+    programmer(() => declencherExplosion(origineX, origineY), 1900);
+    programmer(() => { terminerOuverture(); }, 3550);
+    programmer(() => { feuxActifs = true; prochainFeu = 0; boutonRevoir.hidden = false; }, 3950);
+  }
+
+  boutonOuvrir.addEventListener("click", demarrerOuverture);
+  cadeauBouton.addEventListener("click", demarrerOuverture);
+  boutonRevoir.addEventListener("click", () => {
+    document.body.classList.remove("ouverture");
+    intro.hidden = false;
+    revele.hidden = true;
+    boutonOuvrir.disabled = false;
+    cadeauBouton.disabled = false;
+    ouvertureEnCours = false;
+    effacerProgrammation();
+    messageCarte.textContent = MESSAGES[messageChoisi].corps;
+    demarrerOuverture();
+  });
+
+  // --- Sapin à décorer au toucher ----------------------------
+  const POSITIONS_BOULES = [
+    [116, 128], [148, 140], [100, 172], [130, 186], [162, 176],
+    [84, 224], [116, 236], [150, 238], [180, 224],
+    [70, 276], [112, 282], [164, 282]
+  ];
+  const COULEURS_BOULES = ["url(#boule-rouge)", "url(#boule-or)", "url(#boule-bleue)"];
+  const sapinBoules = document.getElementById("sapin-boules");
+  const sapinIndice = document.getElementById("sapin-indice");
+  let indexBoules = 0;
+
+  document.getElementById("sapin-interactif").addEventListener("click", () => {
+    if (indexBoules >= POSITIONS_BOULES.length) {
+      sapinIndice.textContent = "Votre sapin est magnifique ! ✨";
+      return;
+    }
+    const [cx, cy] = POSITIONS_BOULES[indexBoules];
+    const boule = document.createElementNS(SVG_NS, "circle");
+    boule.setAttribute("cx", String(cx));
+    boule.setAttribute("cy", String(cy));
+    boule.setAttribute("r", "6.5");
+    boule.setAttribute("fill", COULEURS_BOULES[indexBoules % COULEURS_BOULES.length]);
+    boule.setAttribute("stroke", "rgba(255,246,216,0.45)");
+    boule.setAttribute("stroke-width", "0.8");
+    boule.setAttribute("class", "boule-ajoutee");
+    sapinBoules.appendChild(boule);
+
+    const reflet = document.createElementNS(SVG_NS, "circle");
+    reflet.setAttribute("cx", String(cx - 2));
+    reflet.setAttribute("cy", String(cy - 2));
+    reflet.setAttribute("r", "1.7");
+    reflet.setAttribute("fill", "#fff9e6");
+    reflet.setAttribute("opacity", "0.85");
+    sapinBoules.appendChild(reflet);
+
+    indexBoules++;
+    sapinIndice.textContent = `Décoré : ${indexBoules} / ${POSITIONS_BOULES.length} ✨`;
+    jouerTinyNote(indexBoules);
+  });
+
+  // --- Partage de vœux (pour, de, msg) -----------------------
   const dialog = document.getElementById("partage");
   const ouvrirPartage = document.getElementById("ouvrir-partage");
   const partageFermer = document.getElementById("partage-fermer");
   const formPartage = document.getElementById("form-partage");
   const champPour = document.getElementById("champ-pour");
   const champDe = document.getElementById("champ-de");
+  const choixMsg = Array.from(document.querySelectorAll('input[name="msg"]'));
   const apercuTitre = document.getElementById("apercu-titre");
+  const apercuMessage = document.getElementById("apercu-message");
   const apercuSignature = document.getElementById("apercu-signature");
   const lienGenere = document.getElementById("lien-genere");
   const statut = document.getElementById("partage-statut");
@@ -475,7 +719,6 @@ const EXPEDITEUR = "[MON NOM]";
   const boutonCopier = document.getElementById("copier");
   const optionCopier = document.getElementById("part-copier");
   const optionNatif = document.getElementById("part-natif");
-
   const options = {
     whatsapp: document.getElementById("part-whatsapp"),
     sms: document.getElementById("part-sms"),
@@ -492,19 +735,25 @@ const EXPEDITEUR = "[MON NOM]";
     if (texte) minuteurStatut = window.setTimeout(() => { statut.textContent = ""; }, 2800);
   }
 
-  function construireLien(pour, de) {
+  function messageSelectionne() {
+    const coche = choixMsg.find((r) => r.checked);
+    return coche && MESSAGES[coche.value] ? coche.value : "famille";
+  }
+
+  function construireLien(pour, de, msg) {
     const url = new URL(window.location.href);
     url.search = "";
     url.hash = "";
     const query = new URLSearchParams();
     query.set("pour", pour);
     if (de) query.set("de", de);
+    query.set("msg", msg);
     url.search = query.toString();
     return url.toString();
   }
 
-  function construireTexte(pour, de) {
-    const base = `Joyeux Noël ${pour} !\n\nQue cette nuit de Noël t'apporte douceur, lumière et de beaux moments à partager.`;
+  function construireTexte(pour, de, msg) {
+    const base = `Joyeux Noël ${pour} !\n\n${MESSAGES[msg].corps}`;
     return de ? `${base}\n\nAvec toute mon affection,\n${de}` : base;
   }
 
@@ -521,11 +770,13 @@ const EXPEDITEUR = "[MON NOM]";
   function mettreAJourPartage() {
     const pour = limiterNom(champPour.value);
     const de = limiterNom(champDe.value);
+    const msg = messageSelectionne();
     const valide = pour.length > 0;
-    const lien = valide ? construireLien(pour, de) : "";
-    const texte = valide ? construireTexte(pour, de) : "";
+    const lien = valide ? construireLien(pour, de, msg) : "";
+    const texte = valide ? construireTexte(pour, de, msg) : "";
 
     apercuTitre.textContent = valide ? `Joyeux Noël ${pour} !` : "Joyeux Noël !";
+    apercuMessage.textContent = MESSAGES[msg].corps;
     apercuSignature.textContent = de ? `Avec toute mon affection, ${de}` : "Avec toute mon affection, …";
     lienGenere.value = lien;
     boutonCopier.disabled = !valide;
@@ -555,7 +806,7 @@ const EXPEDITEUR = "[MON NOM]";
       zone.style.opacity = "0";
       document.body.appendChild(zone);
       zone.select();
-      try { document.execCommand("copy"); } catch (__) { /* ignoré */ }
+      try { document.execCommand("copy"); } catch (__) {}
       zone.remove();
     }
     afficherStatut("Lien copié ! 🎄");
@@ -567,6 +818,7 @@ const EXPEDITEUR = "[MON NOM]";
       mettreAJourPartage();
     });
   }
+  for (const radio of choixMsg) radio.addEventListener("change", mettreAJourPartage);
 
   formPartage.addEventListener("submit", (e) => e.preventDefault());
   boutonCopier.addEventListener("click", copierLien);
@@ -579,7 +831,7 @@ const EXPEDITEUR = "[MON NOM]";
     try {
       await navigator.share({
         title: `Joyeux Noël ${pour} !`,
-        text: construireTexte(pour, limiterNom(champDe.value)),
+        text: construireTexte(pour, limiterNom(champDe.value), messageSelectionne()),
         url: lienGenere.value
       });
     } catch (e) {
@@ -590,6 +842,8 @@ const EXPEDITEUR = "[MON NOM]";
   ouvrirPartage.addEventListener("click", () => {
     champPour.value = estPlaceholder(destinataire) ? "" : destinataire;
     champDe.value = estPlaceholder(expediteur) ? "" : expediteur;
+    const coche = choixMsg.find((r) => r.value === messageChoisi);
+    if (coche) coche.checked = true;
     afficherStatut("");
     mettreAJourPartage();
     if (typeof dialog.showModal === "function") dialog.showModal();
