@@ -578,6 +578,7 @@ const EXPEDITEUR = "[MON NOM]";
     if (minuteur) { clearInterval(minuteur); minuteur = null; }
     for (const osc of oscillateurs) { try { osc.stop(); } catch (_) {} }
     oscillateurs = [];
+    if (chanson) { chanson.pause(); chanson.currentTime = 0; }
     if (audio && audio.state === "running") audio.suspend().catch(() => {});
     boutonMusique.setAttribute("aria-pressed", "false");
     musiqueIcone.textContent = "♪";
@@ -593,20 +594,16 @@ const EXPEDITEUR = "[MON NOM]";
     sonTexte.textContent = entreeSonTexte.textContent = sonActive ? "Couper le son" : "Activer le son";
   }
 
+  const chanson = document.getElementById("chanson");
+
   boutonMusique.addEventListener("click", () => {
     if (enLecture) { arreterMusique(); return; }
     if (!sonActive) { sonActive = true; mettreAJourSon(); }
-    if (!audio && !initialiserAudio()) {
-      musiqueTexte.textContent = "Audio non disponible";
-      boutonMusique.disabled = true;
-      return;
-    }
-    audio.resume().catch(() => {});
+    if (!chanson) return;
     oscillateurs = [];
     enLecture = true;
-    prochaineBoucle = audio.currentTime + 0.08;
-    planifier();
-    minuteur = setInterval(planifier, 150);
+    chanson.volume = 0.5;
+    chanson.play().catch(() => {});
     boutonMusique.setAttribute("aria-pressed", "true");
     musiqueIcone.textContent = "♫";
     musiqueTexte.textContent = "Couper la mélodie";
