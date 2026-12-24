@@ -356,42 +356,7 @@ const EXPEDITEUR = "[MON NOM]";
   redimensionner();
   appliquerMouvement();
 
-  // --- Compte à rebours jusqu'au 25 décembre à minuit --------
-  const els = {
-    titre: document.getElementById("compte-titre"),
-    unites: document.getElementById("compte-unites"),
-    festif: document.getElementById("compte-festif"),
-    jours: document.getElementById("jours"),
-    heures: document.getElementById("heures"),
-    minutes: document.getElementById("minutes"),
-    secondes: document.getElementById("secondes")
-  };
-  function deuxChiffres(n) { return String(n).padStart(2, "0"); }
-
-  function mettreAJourCompte() {
-    const maintenant = new Date();
-    const annee = maintenant.getFullYear();
-    const noel = new Date(annee, 11, 25, 0, 0, 0, 0);
-    const lendemain = new Date(annee, 11, 26, 0, 0, 0, 0);
-    if (maintenant >= noel && maintenant < lendemain) {
-      els.unites.hidden = true;
-      els.titre.hidden = true;
-      els.festif.hidden = false;
-      return;
-    }
-    const cible = maintenant < noel ? noel : new Date(annee + 1, 11, 25, 0, 0, 0, 0);
-    const reste = Math.max(0, Math.floor((cible - maintenant) / 1000));
-    els.unites.hidden = false;
-    els.titre.hidden = false;
-    els.festif.hidden = true;
-    els.jours.textContent = String(Math.floor(reste / 86400));
-    els.heures.textContent = deuxChiffres(Math.floor((reste % 86400) / 3600));
-    els.minutes.textContent = deuxChiffres(Math.floor((reste % 3600) / 60));
-    els.secondes.textContent = deuxChiffres(reste % 60);
-  }
-
-  mettreAJourCompte();
-  setInterval(mettreAJourCompte, 1000);
+  // --- Compte à rebours supprimé ---
 
   // --- Audio : effet d'ouverture, mélodie, interrupteur ------
   const boutonSon = document.getElementById("son");
@@ -618,7 +583,6 @@ const EXPEDITEUR = "[MON NOM]";
   entreeSon.addEventListener("click", basculerSon);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) mettreAJourCompte();
     if (document.hidden && enLecture) arreterMusique();
   });
 
