@@ -397,6 +397,9 @@ const EXPEDITEUR = "[MON NOM]";
   const boutonSon = document.getElementById("son");
   const sonIcone = document.getElementById("son-icone");
   const sonTexte = document.getElementById("son-texte");
+  const entreeSon = document.getElementById("entree-son");
+  const entreeSonIcone = document.getElementById("entree-son-icone");
+  const entreeSonTexte = document.getElementById("entree-son-texte");
   const boutonMusique = document.getElementById("musique");
   const musiqueIcone = document.getElementById("musique-icone");
   const musiqueTexte = document.getElementById("musique-texte");
@@ -505,6 +508,58 @@ const EXPEDITEUR = "[MON NOM]";
     jouerCloche(audio.currentTime + 0.01, notes[index % notes.length], 0.25, 0.12);
   }
 
+  function jouerCoupPorte(t) {
+    const osc = audio.createOscillator();
+    const g = audio.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(145, t);
+    osc.frequency.exponentialRampToValueAtTime(58, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.55, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(t);
+    osc.stop(t + 0.18);
+
+    const n = Math.floor(audio.sampleRate * 0.05);
+    const buf = audio.createBuffer(1, n, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = audio.createBufferSource();
+    src.buffer = buf;
+    const filtre = audio.createBiquadFilter();
+    filtre.type = "bandpass";
+    filtre.frequency.value = 430;
+    filtre.Q.value = 1.1;
+    const gn = audio.createGain();
+    gn.gain.value = 0.24;
+    src.connect(filtre);
+    filtre.connect(gn);
+    gn.connect(master);
+    src.start(t);
+    src.stop(t + 0.05);
+  }
+
+  // Appelé uniquement après le premier toucher (« Toquez à la porte »)
+  function jouerCoups() {
+    if (!sonActive) return;
+    if (!audio && !initialiserAudio()) return;
+    audio.resume().catch(() => {});
+    const debut = audio.currentTime + 0.02;
+    jouerCoupPorte(debut);
+    jouerCoupPorte(debut + 0.42);
+  }
+
+  function jouerToucher(n) {
+    if (!sonActive) return;
+    if (!audio && !initialiserAudio()) return;
+    audio.resume().catch(() => {});
+    const t = audio.currentTime + 0.02;
+    jouerCoupPorte(t);
+    jouerCloche(t, [523.25, 659.25, 783.99][Math.min(n, 3) - 1], 0.3, 0.18);
+  }
+
   function ajouterBoucle(debut) {
     for (const [temps, freq, duree] of MELODIE) jouerCloche(debut + temps * BEAT, freq, duree);
     for (const [temps, freqs, duree] of ACCORDS) jouerAccord(debut + temps * BEAT, freqs, duree);
@@ -529,14 +584,18 @@ const EXPEDITEUR = "[MON NOM]";
     musiqueTexte.textContent = "Activer la mélodie";
   }
 
+  function mettreAJourSon() {
+    for (const bouton of [boutonSon, entreeSon]) {
+      bouton.setAttribute("aria-pressed", String(sonActive));
+      bouton.setAttribute("aria-label", sonActive ? "Couper le son" : "Activer le son");
+    }
+    sonIcone.textContent = entreeSonIcone.textContent = sonActive ? "🔊" : "🔇";
+    sonTexte.textContent = entreeSonTexte.textContent = sonActive ? "Couper le son" : "Activer le son";
+  }
+
   boutonMusique.addEventListener("click", () => {
     if (enLecture) { arreterMusique(); return; }
-    if (!sonActive) {
-      sonActive = true;
-      boutonSon.setAttribute("aria-pressed", "true");
-      sonIcone.textContent = "🔊";
-      sonTexte.textContent = "Couper le son";
-    }
+    if (!sonActive) { sonActive = true; mettreAJourSon(); }
     if (!audio && !initialiserAudio()) {
       musiqueTexte.textContent = "Audio non disponible";
       boutonMusique.disabled = true;
@@ -553,14 +612,13 @@ const EXPEDITEUR = "[MON NOM]";
     musiqueTexte.textContent = "Couper la mélodie";
   });
 
-  boutonSon.addEventListener("click", () => {
+  function basculerSon() {
     sonActive = !sonActive;
-    boutonSon.setAttribute("aria-pressed", String(sonActive));
-    boutonSon.setAttribute("aria-label", sonActive ? "Couper le son" : "Activer le son");
-    sonIcone.textContent = sonActive ? "🔊" : "🔇";
-    sonTexte.textContent = sonActive ? "Couper le son" : "Activer le son";
+    mettreAJourSon();
     if (!sonActive) arreterMusique();
-  });
+  }
+  boutonSon.addEventListener("click", basculerSon);
+  entreeSon.addEventListener("click", basculerSon);
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) mettreAJourCompte();
@@ -618,7 +676,7 @@ const EXPEDITEUR = "[MON NOM]";
     ouvertureEnCours = false;
   }
 
-  function demarrerOuverture() {
+  function demarrerOuverture(rapide = false) {
     if (ouvertureEnCours) return;
     ouvertureEnCours = true;
     effacerProgrammation();
@@ -633,9 +691,10 @@ const EXPEDITEUR = "[MON NOM]";
     carteVolanteTitre.textContent = `Joyeux Noël ${destinataire} !`;
 
     jouerEffetSonore();
-    document.body.classList.remove("ouverture");
+    document.body.classList.remove("ouverture", "ouverture--rapide", "toucher-1", "toucher-2", "toucher-3");
     void document.body.offsetWidth;
     document.body.classList.add("ouverture");
+    if (rapide) document.body.classList.add("ouverture--rapide");
 
     if (reducedMotion.matches) { terminerOuverture(); return; }
 
@@ -643,15 +702,123 @@ const EXPEDITEUR = "[MON NOM]";
     const origineX = r.left + r.width / 2;
     const origineY = r.top + r.height * 0.42;
 
-    programmer(() => declencherExplosion(origineX, origineY), 1900);
-    programmer(() => { terminerOuverture(); }, 3550);
-    programmer(() => { feuxActifs = true; prochainFeu = 0; boutonRevoir.hidden = false; }, 3950);
+    if (rapide) {
+      programmer(() => declencherExplosion(origineX, origineY), 550);
+      programmer(() => { terminerOuverture(); }, 2050);
+      programmer(() => { feuxActifs = true; prochainFeu = 0; boutonRevoir.hidden = false; }, 2450);
+    } else {
+      programmer(() => declencherExplosion(origineX, origineY), 1900);
+      programmer(() => { terminerOuverture(); }, 3550);
+      programmer(() => { feuxActifs = true; prochainFeu = 0; boutonRevoir.hidden = false; }, 3950);
+    }
   }
 
-  boutonOuvrir.addEventListener("click", demarrerOuverture);
-  cadeauBouton.addEventListener("click", demarrerOuverture);
+  boutonOuvrir.addEventListener("click", () => demarrerOuverture(false));
+
+  // --- Entrée : porte du chalet -> salon -> 3 touchers --------
+  const entree = document.getElementById("entree");
+  const toquer = document.getElementById("toquer");
+  const passer = document.getElementById("passer");
+  const jauge = document.getElementById("jauge");
+  const jaugeLabel = document.getElementById("jauge-label");
+  const jaugeRemplissage = document.getElementById("jauge-remplissage");
+
+  let modeSalon = false;
+  let gateActif = false;
+  let touches = 0;
+  let minuteursEntree = [];
+
+  function programmerEntree(fn, ms) {
+    minuteursEntree.push(window.setTimeout(fn, reducedMotion.matches ? 0 : ms));
+  }
+  function effacerProgrammationEntree() {
+    minuteursEntree.forEach(clearTimeout);
+    minuteursEntree = [];
+  }
+  function reinitialiserToucher() {
+    touches = 0;
+    jaugeRemplissage.style.width = "0%";
+    jaugeLabel.textContent = "Touchez le cadeau — 0 / 3";
+    document.body.classList.remove("toucher-1", "toucher-2", "toucher-3");
+  }
+  function activerPorteCadeau() {
+    modeSalon = true;
+    gateActif = true;
+    reinitialiserToucher();
+    jauge.hidden = false;
+    boutonOuvrir.hidden = true;
+    cadeauBouton.disabled = false;
+    cadeauBouton.setAttribute("aria-label", "Toucher le cadeau trois fois pour l'ouvrir");
+  }
+  function quitterEntree() {
+    effacerProgrammationEntree();
+    entree.hidden = true;
+    document.body.classList.remove("entree-active", "entree--frapper", "entree--ouverte", "entree--zoom");
+    intro.removeAttribute("aria-hidden");
+    toquer.disabled = false;
+  }
+
+  cadeauBouton.addEventListener("click", () => {
+    if (!modeSalon || !gateActif) { demarrerOuverture(false); return; }
+    touches++;
+    document.body.classList.remove("toucher-1", "toucher-2", "toucher-3");
+    void document.body.offsetWidth;
+    document.body.classList.add(`toucher-${touches}`);
+    jaugeRemplissage.style.width = `${Math.round((touches / 3) * 100)}%`;
+    jaugeLabel.textContent = `Touchez le cadeau — ${touches} / 3`;
+    jouerToucher(touches);
+    if (touches >= 3) {
+      gateActif = false;
+      programmer(() => demarrerOuverture(true), reducedMotion.matches ? 0 : 260);
+    }
+  });
+
+  passer.addEventListener("click", () => {
+    quitterEntree();
+    document.body.classList.remove("salon-active", "salon-chute", "secousse-piece", "traineau-passe");
+    modeSalon = false;
+    gateActif = false;
+    jauge.hidden = true;
+    boutonOuvrir.hidden = false;
+    cadeauBouton.setAttribute("aria-label", "Toucher le cadeau pour découvrir la surprise");
+  });
+
+  toquer.addEventListener("click", () => {
+    toquer.disabled = true;
+    jouerCoups(); // Web Audio créé uniquement ici, après le premier toucher
+
+    if (reducedMotion.matches) {
+      entree.classList.add("entree--ouverte");
+      programmerEntree(() => {
+        quitterEntree();
+        document.body.classList.add("salon-active");
+        activerPorteCadeau();
+      }, 220);
+      return;
+    }
+
+    entree.classList.add("entree--frapper");
+    programmerEntree(() => entree.classList.add("entree--ouverte"), 700);
+    programmerEntree(() => entree.classList.add("entree--zoom"), 1450);
+    programmerEntree(() => {
+      document.body.classList.add("salon-active");
+      entree.hidden = true;
+      document.body.classList.remove("entree-active", "entree--frapper", "entree--ouverte", "entree--zoom");
+      intro.removeAttribute("aria-hidden");
+      toquer.disabled = false;
+    }, 2150);
+    programmerEntree(() => document.body.classList.add("traineau-passe"), 2250);
+    programmerEntree(() => document.body.classList.add("salon-chute"), 2750);
+    programmerEntree(() => document.body.classList.add("secousse-piece"), 3450);
+    programmerEntree(() => {
+      document.body.classList.remove("secousse-piece", "salon-chute");
+      effacerProgrammationEntree();
+      activerPorteCadeau();
+    }, 4100);
+  });
+
   boutonRevoir.addEventListener("click", () => {
-    document.body.classList.remove("ouverture");
+    document.body.classList.remove("ouverture", "ouverture--rapide", "toucher-1", "toucher-2", "toucher-3");
     intro.hidden = false;
     revele.hidden = true;
     boutonOuvrir.disabled = false;
@@ -659,7 +826,8 @@ const EXPEDITEUR = "[MON NOM]";
     ouvertureEnCours = false;
     effacerProgrammation();
     messageCarte.textContent = MESSAGES[messageChoisi].corps;
-    demarrerOuverture();
+    if (modeSalon) activerPorteCadeau();
+    else demarrerOuverture(false);
   });
 
   // --- Sapin à décorer au toucher ----------------------------
